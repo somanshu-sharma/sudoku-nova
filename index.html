@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1030">
+<title>Sudoku Nova</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<div id="app">
+<section class="view on" id="home"><div id="hm"></div><div class="ad"></div></section>
+<section class="view" id="game">
+<header><button class="ib" data-a="home" aria-label="Home">←</button>
+<div class="tmw"><span id="tm">00:00</span><button class="ib" id="pzb" data-a="pz" aria-label="Pause">⏸</button></div>
+<button class="ib" data-a="rs" aria-label="Restart">↻</button><button class="ib" id="mub" data-a="mus" aria-label="Music">🎵</button><button class="ib" data-a="theme" aria-label="Theme">🌓</button></header>
+<div id="info"></div>
+<div id="gw"><div id="grid"></div><div class="pv"><span data-i18n="paused">Paused</span><button data-a="pz" data-i18n="resume">▶ Resume</button></div></div>
+<div id="tools">
+<button class="tb" id="un" data-a="un">↶<small>Undo</small></button>
+<button class="tb" id="re" data-a="re">↷<small data-i18n="redo">Redo</small></button>
+<button class="tb" data-a="er">⌫<small data-i18n="erase">Erase</small></button>
+<button class="tb" id="no" data-a="no">✎<small>Notes</small></button>
+<button class="tb" data-a="au">🪄<small data-i18n="auto">Auto</small></button>
+<button class="tb" id="hi" data-a="hi">💡<small>Hint</small></button>
+</div>
+<div id="pad"></div><div class="ad"></div>
+</section>
+<section class="view" id="cal"><header><button class="ib" data-a="home" aria-label="Home">←</button><h2 style="margin:0 0 0 8px" data-i18n="dailyQ">Daily quests</h2></header><div id="cl"></div><div class="ad"></div></section>
+</div>
+<div id="sheet"><div class="panel" id="pn"></div></div>
+<canvas id="cf"></canvas><div id="toast"></div>
+<div id="spl"><div class="lg" style="width:96px"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><h1>Sudoku Nova</h1></div>
+<script>
+const $=s=>document.querySelector(s);
+const L={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const LG=['en','hi','es'],dl=(navigator.language||'en').slice(0,2);
+let set=Object.assign({theme:matchMedia('(prefers-color-scheme: light)').matches?'light':'dark',hap:true,snd:true,mus:true,pro:false,hearts:3,big:false,cb:false,lh:false,seen:false,lang:LG.includes(dl)?dl:'en'},L.get('sdk2_set',{}));
+let st=Object.assign({played:0,won:0,lost:0,best:{},daily:{},ach:{}},L.get('sdk2_stats',{}));
+let g=L.get('sdk2_game',null),sel=-1,notes=false,fx=null,gl=null,cf=null,sh=false,view='home',cm=null,tut=0;
+const LV=['easy','medium','hard','expert'],CL={easy:40,medium:33,hard:28,expert:24},LC={easy:'E',medium:'M',hard:'H',expert:'X'},START='2026-11-01',AK=['first','s7','xp','crown','all','fl'];
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+const fm=s=>{const h=s/3600|0,m=(s%3600/60|0)+'',x=(s%60)+'';return(h?h+':':'')+m.padStart(2,'0')+':'+x.padStart(2,'0')};
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>ymd(new Date());
+const save=()=>L.set('sdk2_game',g),saveS=()=>L.set('sdk2_stats',st),saveP=()=>L.set('sdk2_set',set);
+const hap=()=>{if(set.hap&&navigator.vibrate)try{navigator.vibrate(8)}catch(e){}};
+function toast(m,ms=2200){const e=$('#toast');e.textContent=m;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),ms)}
+/* ---------- translations (missing keys fall back to English) ---------- */
+const T={
+en:{tag:"Three lives. No shortcuts.",cont:"Continue",daily:"Daily side quest",todayIs:"Today: ",solvedToday:"✓ Solved today",stats:"Stats",settings:"Settings",quit:"Quit",howto:"How to play",
+easy:"Easy",medium:"Medium",hard:"Hard",expert:"Expert",d_easy:"Perfect to start",d_medium:"A gentle challenge",d_hard:"Needs real strategy",d_expert:"For veterans",clues:"{n} clues",best:"best",
+undo:"Undo",redo:"Redo",erase:"Erase",notes:"Notes",auto:"Auto",hint:"Hint",on:"on",off:"off",paused:"Paused",resume:"▶ Resume",dailyQ:"Daily quests",
+row:"row",column:"column",box:"box",dup:"{d} is already in this {w}",no:"{d} isn’t right here",
+hs:"Only {d} fits here: every other number already appears in its row, column or box.",hh:"{d} can’t go anywhere else in this {w}.",hg:"The correct number here is {d}.",
+autoOnly:"Auto-notes work on Easy and Medium only",tapCell:"Tap a cell first",eraseFirst:"Erase the number to add notes",
+solved:"Solved!",stars:"{n} of 3 stars",time:"Time",newBest:"New best time!",another:"Play another {l} puzzle",backCal:"Back to daily quests",home:"Home",pracDone:"Practice round complete",
+lose:"You lose",loseTxt:"All your hearts are gone. Try this puzzle again or start a fresh one.",restartPz:"Restart this puzzle",newGame:"New game",
+rsTitle:"Restart puzzle?",rsTxt:"The board, timer and hearts reset. Restart as often as you like.",restart:"Restart",keep:"Keep playing",
+qTitle:"Quit the app?",qTxt:"Your progress is saved.",bye:"See you soon 👋",byeTxt:"Progress is saved. You can close the app now.",cancel:"Cancel",
+played:"Games played",winRate:"Win rate",streak:"Daily streak",bestStreak:"Best streak",bestTimes:"Best times",achv:"Achievements",close:"Close",
+theme:"Theme",dark:"Dark",light:"Light",vib:"Vibration",snd:"Sound effects",ads:"Remove ads (Pro demo)",tip:"Tip jar",tipTxt:"Support development",tipToast:"Tip jar link goes here (Ko‑fi or Play Billing)",
+hearts:"Hearts",prac:"Practice",big:"Larger numbers",cb:"Colour-blind friendly",lh:"Left-handed layout",lang:"Language",priv:"Privacy policy",done:"Done",newOnly:"Hearts apply to new games",
+privTxt:"Sudoku Nova stores your games, settings and stats only on this device. It has no account, collects no personal data and sends nothing to any server. If ads are enabled (a banner plus optional rewarded videos that you choose to watch), the ad provider may use an advertising ID, and this policy will be updated.",
+legend:"E easy · M medium · H hard · X expert. Tap a day to play it; ★ = rating.",crown:"👑 Crown earned!",qDone:"{a} of {b} quests solved",building:"Building puzzle…",replay:"Already solved—this replay won’t count",
+t1:"The goal",t1x:"Fill the grid so every row, column and 3×3 box contains the numbers 1 to 9 exactly once.",
+t2:"Notes",t2x:"Turn on Notes (✎) to jot small candidate numbers. On Easy and Medium the app warns you if a number can’t go there.",
+t3:"Hearts & stars",t3x:"A wrong number costs a heart. Keep your hearts to earn stars. Hints always explain why.",next:"Next",back:"Back",go:"Let’s play!",
+ach:"Achievement unlocked",a_first:"First win",a_s7:"7-day streak",a_xp:"Flawless Expert",a_crown:"Crown earned",a_all:"Won every level",a_fl:"Flawless win",mus:"Background music",
+out_hint:"No hints left",out_undo:"No undos left",offerTxt:"You can keep playing without them. If you like, watch a short optional video to earn one more for this puzzle.",
+watch_hint:"Watch ad for +1 Hint",watch_undo:"Watch ad for +1 Undo",optional:"Optional · short video",noThanks:"No thanks",seePro:"⭐ Or go Pro: unlimited hints and undos",
+rwNote:"Rewards work only inside this app. They can’t be exchanged for cash, gift cards or items, and ads never play automatically.",
+adTitle:"Rewarded video",adPlace:"Demo placeholder — a real rewarded video from your ad provider plays here. Close this window to cancel; no reward is given.",adWait:"Watch to the end to earn your reward",claim:"Claim +1 reward",
+granted_hint:"💡 +1 hint added",granted_undo:"↶ +1 undo added",proShort:"Banner ads off + unlimited hints & undos",
+proTitle:"Remove ads (Pro)",p1:"Removes all banner ads",p2:"Unlimited hints and undos — no videos needed",p3:"One-time purchase, no subscription",p4:"Puzzles, hearts and stars stay exactly the same for everyone",
+proFree:"Free version: a small banner ad is shown, each puzzle includes 3 hints and 5 undos, and you can optionally watch a short video for more. Watching is always your choice.",
+proOn:"Deactivate Pro (demo)",proOff:"Activate Pro (demo)"},
+hi:{mus:"बैकग्राउंड संगीत",tag:"तीन जीवन। कोई शॉर्टकट नहीं।",cont:"जारी रखें",daily:"डेली साइड क्वेस्ट",todayIs:"आज: ",solvedToday:"✓ आज हल किया",stats:"आँकड़े",settings:"सेटिंग्स",quit:"बाहर निकलें",howto:"कैसे खेलें",
+easy:"आसान",medium:"मध्यम",hard:"कठिन",expert:"विशेषज्ञ",d_easy:"शुरुआत के लिए बढ़िया",d_medium:"हल्की चुनौती",d_hard:"असली रणनीति चाहिए",d_expert:"अनुभवी खिलाड़ियों के लिए",clues:"{n} संकेत",best:"सर्वश्रेष्ठ",
+undo:"पूर्ववत",redo:"फिर करें",erase:"मिटाएँ",notes:"नोट्स",auto:"ऑटो",hint:"संकेत",on:"चालू",off:"बंद",paused:"रुका हुआ",resume:"▶ जारी रखें",dailyQ:"डेली क्वेस्ट",
+row:"पंक्ति",column:"स्तंभ",box:"बॉक्स",dup:"{d} पहले से इस {w} में है",no:"{d} यहाँ सही नहीं है",
+hs:"यहाँ सिर्फ़ {d} आ सकता है: बाकी सभी संख्याएँ इसकी पंक्ति, स्तंभ या बॉक्स में पहले से हैं।",hh:"इस {w} में {d} और कहीं नहीं आ सकता।",hg:"यहाँ सही संख्या {d} है।",
+tapCell:"पहले एक खाना चुनें",solved:"हल हो गया!",stars:"3 में से {n} सितारे",time:"समय",newBest:"नया सर्वश्रेष्ठ समय!",another:"एक और {l} पहेली खेलें",home:"होम",
+lose:"आप हार गए",loseTxt:"सारे दिल खत्म हो गए। यही पहेली फिर आज़माएँ या नई शुरू करें।",restartPz:"यह पहेली दोबारा शुरू करें",newGame:"नया गेम",
+rsTitle:"पहेली दोबारा शुरू करें?",restart:"दोबारा शुरू",keep:"खेलते रहें",qTitle:"ऐप बंद करें?",qTxt:"आपकी प्रगति सुरक्षित है।",cancel:"रद्द करें",
+played:"खेले गए गेम",winRate:"जीत दर",streak:"डेली स्ट्रीक",bestStreak:"सर्वश्रेष्ठ स्ट्रीक",bestTimes:"सर्वश्रेष्ठ समय",achv:"उपलब्धियाँ",close:"बंद करें",
+theme:"थीम",dark:"डार्क",light:"लाइट",vib:"कंपन",snd:"ध्वनि",ads:"विज्ञापन हटाएँ (प्रो डेमो)",tip:"टिप जार",tipTxt:"विकास का समर्थन करें",hearts:"दिल",prac:"अभ्यास",big:"बड़ी संख्याएँ",cb:"रंग-अंध अनुकूल",lh:"बाएँ हाथ का लेआउट",lang:"भाषा",priv:"गोपनीयता नीति",done:"हो गया",
+legend:"E आसान · M मध्यम · H कठिन · X विशेषज्ञ। खेलने के लिए तारीख दबाएँ।",crown:"👑 ताज मिल गया!",qDone:"{b} में से {a} क्वेस्ट हल",building:"पहेली बन रही है…",
+t1:"लक्ष्य",t1x:"ग्रिड ऐसे भरें कि हर पंक्ति, स्तंभ और 3×3 बॉक्स में 1 से 9 तक की संख्याएँ एक-एक बार आएँ।",
+t2:"नोट्स",t2x:"छोटी संभावित संख्याएँ लिखने के लिए नोट्स (✎) चालू करें। आसान और मध्यम में गलत संख्या पर चेतावनी मिलती है।",
+t3:"दिल और सितारे",t3x:"गलत संख्या पर एक दिल जाता है। जितने दिल बचेंगे, उतने सितारे मिलेंगे। संकेत हमेशा कारण बताता है।",next:"आगे",back:"पीछे",go:"चलिए खेलें!"},
+es:{mus:"Música de fondo",tag:"Tres vidas. Sin atajos.",cont:"Continuar",daily:"Misión diaria",todayIs:"Hoy: ",solvedToday:"✓ Resuelto hoy",stats:"Estadísticas",settings:"Ajustes",quit:"Salir",howto:"Cómo jugar",
+easy:"Fácil",medium:"Medio",hard:"Difícil",expert:"Experto",d_easy:"Perfecto para empezar",d_medium:"Un reto suave",d_hard:"Requiere estrategia",d_expert:"Para veteranos",clues:"{n} pistas",best:"mejor",
+undo:"Deshacer",redo:"Rehacer",erase:"Borrar",notes:"Notas",auto:"Auto",hint:"Pista",on:"sí",off:"no",paused:"En pausa",resume:"▶ Reanudar",dailyQ:"Misiones diarias",
+row:"fila",column:"columna",box:"cuadro",dup:"El {d} ya está en esta {w}",no:"El {d} no va aquí",
+hs:"Aquí solo cabe el {d}: los demás números ya están en su fila, columna o cuadro.",hh:"El {d} no puede ir en otro sitio de esta {w}.",hg:"El número correcto aquí es el {d}.",
+tapCell:"Toca una celda primero",solved:"¡Resuelto!",stars:"{n} de 3 estrellas",time:"Tiempo",newBest:"¡Nuevo mejor tiempo!",another:"Jugar otro nivel {l}",home:"Inicio",
+lose:"Has perdido",loseTxt:"Te quedaste sin corazones. Repite este sudoku o empieza uno nuevo.",restartPz:"Reiniciar este sudoku",newGame:"Nueva partida",
+rsTitle:"¿Reiniciar?",restart:"Reiniciar",keep:"Seguir jugando",qTitle:"¿Salir de la app?",qTxt:"Tu progreso está guardado.",cancel:"Cancelar",
+played:"Partidas",winRate:"Victorias",streak:"Racha diaria",bestStreak:"Mejor racha",bestTimes:"Mejores tiempos",achv:"Logros",close:"Cerrar",
+theme:"Tema",dark:"Oscuro",light:"Claro",vib:"Vibración",snd:"Efectos de sonido",ads:"Quitar anuncios (demo Pro)",tip:"Propina",tipTxt:"Apoya el desarrollo",hearts:"Corazones",prac:"Práctica",big:"Números grandes",cb:"Apto para daltonismo",lh:"Diseño para zurdos",lang:"Idioma",priv:"Política de privacidad",done:"Listo",
+legend:"E fácil · M medio · H difícil · X experto. Toca un día para jugar.",crown:"👑 ¡Corona conseguida!",qDone:"{a} de {b} misiones resueltas",building:"Creando sudoku…",
+t1:"El objetivo",t1x:"Rellena la cuadrícula para que cada fila, columna y cuadro de 3×3 tenga los números del 1 al 9 una sola vez.",
+t2:"Notas",t2x:"Activa Notas (✎) para anotar candidatos. En Fácil y Medio la app avisa si un número no puede ir ahí.",
+t3:"Corazones y estrellas",t3x:"Un número incorrecto cuesta un corazón. Conserva corazones para ganar estrellas. Las pistas siempre explican el porqué.",next:"Siguiente",back:"Atrás",go:"¡A jugar!"}};
+const t=(k,v)=>{let s=(T[set.lang]&&T[set.lang][k])||T.en[k]||k;if(v)for(const x in v)s=s.replace('{'+x+'}',v[x]);return s};
+function applyLang(){document.documentElement.lang=set.lang;document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n))}
+/* ---------- seeded RNG + generator ---------- */
+function hash(s){let h=1779033703^s.length;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return(h^h>>>16)>>>0}
+function rng(s){let a=hash(s);return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuf(a,r){for(let i=a.length-1;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+const bits=m=>{let c=0;while(m){m&=m-1;c++}return c};
+function solve(b,lim,rnd){
+ const R=Array(9).fill(0),C=Array(9).fill(0),B=Array(9).fill(0),bk=(r,c)=>(r/3|0)*3+(c/3|0);
+ for(let i=0;i<81;i++)if(b[i]){const m=1<<b[i];R[i/9|0]|=m;C[i%9]|=m;B[bk(i/9|0,i%9)]|=m}
+ let n=0;
+ (function go(){
+  let bi=-1,bm=0,bc=10;
+  for(let i=0;i<81;i++)if(!b[i]){const m=~(R[i/9|0]|C[i%9]|B[bk(i/9|0,i%9)])&1022,c=bits(m);if(c<bc){bc=c;bi=i;bm=m;if(c<2)break}}
+  if(bi<0){n++;return n>=lim}
+  if(!bc)return false;
+  const ds=[];for(let d=1;d<10;d++)if(bm>>d&1)ds.push(d);
+  if(rnd)shuf(ds,rnd);
+  const r=bi/9|0,c=bi%9,k=bk(r,c);
+  for(const d of ds){const m=1<<d;b[bi]=d;R[r]|=m;C[c]|=m;B[k]|=m;if(go())return true;R[r]&=~m;C[c]&=~m;B[k]&=~m;b[bi]=0}
+  return false})();
+ return n}
+function gen(lv,rnd){
+ const sol=Array(81).fill(0);solve(sol,1,rnd);
+ const p=sol.slice();let left=81;
+ for(const i of shuf([...Array(81).keys()],rnd)){if(left<=CL[lv])break;const v=p[i];p[i]=0;if(solve(p.slice(),2)!==1)p[i]=v;else left--}
+ return{puz:p,sol}}
+const P=[];for(let i=0;i<81;i++){const r=i/9|0,c=i%9,s=new Set();for(let k=0;k<9;k++){s.add(r*9+k);s.add(k*9+c)}for(let a=0;a<3;a++)for(let b=0;b<3;b++)s.add((r-r%3+a)*9+c-c%3+b);s.delete(i);P.push([...s])}
+const dlv=d=>LV[hash('lv'+d)%4];
+/* ---------- helpers ---------- */
+const mxl=()=>g.max===undefined?3:g.max;
+const stars=()=>mxl()?Math.max(1,Math.ceil(3*g.life/mxl())):0;
+const unl=()=>set.pro||(g&&mxl()===0),hl=()=>g.hl===undefined?3:g.hl,ul=()=>g.ul===undefined?5:g.ul;
+const live=()=>g&&!g.done&&!g.over&&!g.paused;
+const unit=(j,i)=>(j/9|0)===(i/9|0)?t('row'):j%9===i%9?t('column'):t('box');
+const rg=n=>[...Array(9)].map((_,k)=>n(k));
+function units(i){const r=i/9|0,c=i%9,r0=r-r%3,c0=c-c%3,b=[];for(let a=0;a<3;a++)for(let k=0;k<3;k++)b.push((r0+a)*9+c0+k);return[rg(k=>r*9+k),rg(k=>k*9+c),b]}
+function cands(i){let m=1022;for(const j of P[i])if(g.cur[j]&&g.cur[j]===g.sol[j])m&=~(1<<g.cur[j]);return m}
+/* ---------- sound ---------- */
+let AC,mus=null;
+function ctx(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}return AC}
+function tone(f,d=.15,ty='triangle',v=.3,at=0){if(!set.snd)return;try{const c=ctx(),o=c.createOscillator(),n=c.createGain(),s=c.currentTime+at;o.type=ty;o.frequency.value=f;n.gain.setValueAtTime(v,s);n.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(n);n.connect(c.destination);o.start(s);o.stop(s+d)}catch(e){}}
+const snd={ok:()=>tone(660,.16),bad:()=>tone(150,.32,'sawtooth',.22),line:()=>{tone(880,.2);tone(1320,.28,'triangle',.26,.1)},win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.4,'triangle',.3,i*.14))};
+/* ---------- calm generative background music (no audio files) ---------- */
+const CH=[[110,[220,261.63,329.63],[440,523.25,659.25,523.25]],[87.31,[174.61,220,261.63],[440,523.25,698.46,523.25]],[130.81,[261.63,329.63,392],[392,523.25,659.25,523.25]],[98,[196,246.94,293.66],[392,493.88,587.33,493.88]]];
+function musicStart(){
+ if(!AC||mus)return;
+ const mg=AC.createGain();mg.gain.value=0;mg.connect(AC.destination);mg.gain.linearRampToValueAtTime(.08,AC.currentTime+2.5);
+ const m=mus={mg,bar:0,next:AC.currentTime+.2};
+ const note=(f,t0,dur,ty,v,at)=>{const o=AC.createOscillator(),n=AC.createGain();o.type=ty;o.frequency.value=f;n.gain.setValueAtTime(.0001,t0);n.gain.linearRampToValueAtTime(v,t0+at);n.gain.exponentialRampToValueAtTime(.0001,t0+dur);o.connect(n);n.connect(mg);o.start(t0);o.stop(t0+dur+.05)};
+ const pump=()=>{while(m.next<AC.currentTime+3){const c=CH[m.bar%4],t0=m.next;
+  note(c[0],t0,4.2,'sine',.9,.05);c[1].forEach(f=>note(f,t0,4.4,'sine',.5,1.1));
+  for(let k=0;k<8;k++)if(Math.random()<.7)note(c[2][Math.random()*c[2].length|0],t0+k*.5,1.1,'triangle',.45,.02);
+  m.bar++;m.next+=4}};
+ pump();m.timer=setInterval(pump,800)}
+function musicStop(){
+ if(!mus)return;const m=mus;mus=null;clearInterval(m.timer);
+ try{m.mg.gain.cancelScheduledValues(AC.currentTime);m.mg.gain.setValueAtTime(m.mg.gain.value,AC.currentTime);m.mg.gain.linearRampToValueAtTime(0,AC.currentTime+.6);setTimeout(()=>{try{m.mg.disconnect()}catch(e){}},900)}catch(e){}}
+function syncMusic(){const want=!!(set.mus&&view==='game'&&g&&!g.paused&&!g.done&&!g.over&&!document.hidden);if(want&&!mus)musicStart();else if(!want&&mus)musicStop()}
+['pointerdown','click','keydown','touchend'].forEach(ev=>document.addEventListener(ev,()=>{ctx();syncMusic()},{passive:true}));
+/* ---------- navigation ---------- */
+function show(v){view=v;document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));if(v==='home')renderHome();if(v==='cal')renderCal();if(v==='game')render();syncMusic()}
+function sheet(h){sh=true;$('#pn').innerHTML=h;$('#sheet').classList.add('show')}
+function closeS(){sh=false;$('#sheet').classList.remove('show')}
+function renderHome(){
+ const a=g&&!g.done&&!g.over,k=today();
+ $('#hm').innerHTML=`<div class="lg">${'<i></i>'.repeat(9)}</div><h1>Sudoku Nova</h1><p class="tg">${t('tag')}</p>
+ ${a?`<button class="big pri" data-a="cont"><b>▶ ${t('cont')}</b><span>${g.date?'📅 ':''}${t(g.lv)} · ${fm(g.t)}</span></button>`:''}
+ <div class="lvs">${LV.map(l=>`<button class="big" data-lv="${l}"><b>${t(l)}</b><span>${t('d_'+l)}</span><span>${t('clues',{n:CL[l]})}${st.best[l]!=null?' · '+t('best')+' '+fm(st.best[l]):''}</span></button>`).join('')}</div>
+ <button class="big dly" data-a="cal"><b>📅 ${t('daily')}</b><span>${st.daily[k]?t('solvedToday'):t('todayIs')+t(dlv(k))}</span></button>
+ <div class="three"><button class="big" data-a="howto">❓<span>${t('howto')}</span></button><button class="big" data-a="stats">📊<span>${t('stats')}</span></button><button class="big" data-a="set">⚙️<span>${t('settings')}</span></button></div>
+ <button class="big q" data-a="quit">${t('quit')}</button>`}
+/* ---------- game ---------- */
+function newGame(lv,date){
+ closeS();toast(t('building'));
+ setTimeout(()=>{
+  const rep=!!(date&&st.daily[date]),ns=rep||set.hearts===0;if(date)lv=dlv(date);
+  const q=gen(lv,rng(date?'sudoku-'+date:Math.random()+'-'+Date.now()));
+  g={puz:q.puz,sol:q.sol,cur:q.puz.slice(),nt:Array(81).fill(0),lv,date:date||null,t:0,life:set.hearts||3,max:set.hearts,hl:3,ul:5,hints:0,h:[],r:[],done:false,over:false,paused:false,ns};
+  if(!ns){st.played++;saveS()}
+  sel=-1;notes=false;save();show('game');if(rep)toast(t('replay'))
+ },30)}
+function openDaily(k){if(g&&g.date===k&&!g.done&&!g.over)show('game');else newGame(null,k)}
+function doRestart(){if(g.done)g.ns=true;Object.assign(g,{cur:g.puz.slice(),nt:Array(81).fill(0),life:mxl()||3,hl:3,ul:5,t:0,hints:0,h:[],r:[],done:false,over:false,paused:false});closeS();sel=-1;save();show('game')}
+function snap(){g.h.push({c:g.cur.slice(),n:g.nt.slice()});if(g.h.length>120)g.h.shift();g.r=[]}
+function dropNotes(i,d){for(const j of P[i])g.nt[j]&=~(1<<d)}
+function place(d){
+ if(!live())return;
+ if(sel<0)return toast(t('tapCell'));
+ const v=g.cur[sel];
+ if(g.puz[sel]||(v&&v===g.sol[sel]))return;
+ if(notes){
+  if(v)return toast(t('eraseFirst'));
+  if(g.lv==='easy'||g.lv==='medium'){
+   const hit=P[sel].filter(j=>g.cur[j]===d);
+   if(hit.length&&!(g.nt[sel]>>d&1)){
+    cf=new Set(hit);render();setTimeout(()=>{cf=null;render()},1100);snd.bad();return toast(t('dup',{d,w:unit(hit[0],sel)}))}}
+  snap();g.nt[sel]^=1<<d;
+ }else{
+  if(v===d)return;
+  snap();g.cur[sel]=d;g.nt[sel]=0;
+  if(d!==g.sol[sel]){
+   if(mxl())g.life--;
+   const hit=P[sel].find(j=>g.cur[j]===d);
+   toast((hit!==undefined?t('dup',{d,w:unit(hit,sel)}):t('no',{d}))+(mxl()?'  ❤️−1':''),3000);
+   fx={i:sel,c:'fl'};snd.bad();if(set.hap&&navigator.vibrate)try{navigator.vibrate(60)}catch(e){}
+  }else{
+   dropNotes(sel,d);fx={i:sel,c:'pop'};snd.ok();
+   const done=units(sel).filter(u=>u.every(j=>g.cur[j]===g.sol[j]));
+   if(done.length){gl=new Set(done.flat());setTimeout(snd.line,120)}
+  }
+ }
+ hap();save();render();
+ if(mxl()&&g.life<=0)return lose();
+ if(g.cur.every((x,i)=>x===g.sol[i]))win()}
+function erase(){if(!live()||sel<0||g.puz[sel]||g.cur[sel]&&g.cur[sel]===g.sol[sel]||!(g.cur[sel]||g.nt[sel]))return;snap();g.cur[sel]=0;g.nt[sel]=0;hap();save();render()}
+function undo(){if(!live()||!g.h.length)return;if(!unl()&&ul()<=0)return offer('undo');if(!unl())g.ul=ul()-1;g.r.push({c:g.cur,n:g.nt});const s=g.h.pop();g.cur=s.c;g.nt=s.n;hap();save();render()}
+function redo(){if(!live()||!g.r.length)return;g.h.push({c:g.cur,n:g.nt});const s=g.r.pop();g.cur=s.c;g.nt=s.n;hap();save();render()}
+function auto(){
+ if(!live())return;
+ if(g.lv!=='easy'&&g.lv!=='medium')return toast(t('autoOnly'));
+ snap();for(let i=0;i<81;i++)if(!g.cur[i])g.nt[i]=cands(i);hap();save();render()}
+function hint(){
+ if(!live())return;
+ if(!unl()&&hl()<=0)return offer('hint');
+ let i=sel;
+ if(i<0||g.cur[i]===g.sol[i]){const o=[];g.cur.forEach((v,k)=>{if(v!==g.sol[k])o.push(k)});i=o[Math.random()*o.length|0]}
+ const d=g.sol[i];let msg=t('hg',{d});
+ if(bits(cands(i))===1)msg=t('hs',{d});
+ else units(i).some((u,k)=>{if(u.filter(j=>!g.cur[j]&&(cands(j)>>d&1)).length===1){msg=t('hh',{d,w:t(['row','column','box'][k])});return true}});
+ snap();if(!unl())g.hl=hl()-1;g.cur[i]=d;g.nt[i]=0;dropNotes(i,d);g.hints++;sel=i;fx={i,c:'pop'};hap();snd.ok();save();render();toast('💡 '+msg,5500);
+ if(g.cur.every((x,k)=>x===g.sol[k]))win()}
+function unlock(){
+ const[c,mx]=streaks(),f=g.life===mxl();
+ [['first',st.won>=1],['s7',mx>=7],['xp',g.lv==='expert'&&f],['crown',crowns()>0],['all',LV.every(l=>st.best[l]!=null)],['fl',f]].forEach(([k,ok])=>{if(ok&&!st.ach[k]){st.ach[k]=1;setTimeout(()=>toast('🏆 '+t('a_'+k),3500),2200)}});saveS()}
+function win(){
+ g.done=true;save();syncMusic();const s=stars();let nb=false;
+ if(!g.ns){st.won++;if(st.best[g.lv]==null||g.t<st.best[g.lv]){st.best[g.lv]=g.t;nb=true}
+  if(g.date)st.daily[g.date]={t:g.t,s};saveS();unlock()}
+ confetti();snd.win();
+ sheet(`<h2 style="text-align:center">${t('solved')} 🎉</h2>${s?`<div class="stars">${[1,2,3].map(i=>`<b>${i<=s?'★':'☆'}</b>`).join('')}</div>`:`<p style="text-align:center">${t('pracDone')}</p>`}<div class="stats"><div class="st hl"><b>${fm(g.t)}</b><span>${nb?t('newBest'):t('time')}</span></div><div class="st"><b>${s?t('stars',{n:s}):'♾️'}</b><span>${mxl()?'❤️'.repeat(g.life):t('prac')}</span></div></div>${g.date&&!g.ns?`<button class="big pri" data-a="cal">${t('backCal')}</button>`:`<button class="big pri" data-lv="${g.lv}">${t('another',{l:t(g.lv)})}</button>`}<button class="big" data-a="home">${t('home')}</button>`)}
+function lose(){
+ g.over=true;st.lost++;saveS();save();render();
+ sheet(`<h2 style="text-align:center">💔 ${t('lose')}</h2><p style="text-align:center">${t('loseTxt')}</p><button class="big pri" data-a="doRs">${t('restartPz')}</button><button class="big" data-a="home">${t('newGame')}</button>`)}
+function pause(){if(!g||g.done||g.over)return;g.paused=!g.paused;save();render()}
+/* ---------- render ---------- */
+function render(){
+ const p=!!(g&&g.paused),cur=g?g.cur:Array(81).fill(0),v=!p&&sel>=0?cur[sel]:0,pe=!p&&sel>=0?new Set(P[sel]):new Set();let h='';
+ for(let i=0;i<81;i++){
+  const r=i/9|0,c=i%9,x=p?0:cur[i],given=g&&g.puz[i];
+  let cl='c '+(given?'g':'u')+(c%3===2&&c<8?' r':'')+(r%3===2&&r<8?' b':'');
+  if(!p){
+   if(i===sel)cl+=' sel';else if(v&&x===v)cl+=' s';else if(pe.has(i))cl+=' p';
+   if(g&&x&&!given&&x!==g.sol[i])cl+=' bad';
+   if(cf&&cf.has(i))cl+=' bad';
+   if(gl&&gl.has(i))cl+=' gl'}
+  if(fx&&fx.i===i)cl+=' '+fx.c;
+  let inner=x||'';
+  if(!x&&!p&&g&&g.nt[i])inner='<div class="nt">'+[1,2,3,4,5,6,7,8,9].map(d=>`<i>${g.nt[i]>>d&1?d:''}</i>`).join('')+'</div>';
+  h+=`<div class="${cl}" data-i="${i}">${inner}</div>`}
+ $('#grid').innerHTML=h;fx=null;gl=null;
+ $('#gw').classList.toggle('ps',p);$('#game').classList.toggle('ps',p);
+ $('#pzb').textContent=p?'▶':'⏸';
+ const cn=Array(10).fill(0);if(g)cur.forEach((x,i)=>{if(x&&x===g.sol[i])cn[x]++});
+ $('#pad').innerHTML=[1,2,3,4,5,6,7,8,9].map(d=>`<button data-pad="${d}" ${!g||cn[d]>=9?'disabled':''}>${d}<small>${Math.max(0,9-cn[d])}</small></button>`).join('');
+ const m=g?mxl():0,lf=g?Math.max(0,g.life):0;
+ $('#info').innerHTML=g?`<b${g.date?' class="d"':''}>${g.date?'📅 ':''}${t(g.lv)}</b><b>${m?'❤️'.repeat(lf)+'🖤'.repeat(Math.max(0,m-lf)):'♾️ '+t('prac')}</b><b>💡 ${g.hints}</b>`:'';
+ $('#no').classList.toggle('on',notes);$('#no small').textContent=t('notes')+' '+(notes?t('on'):t('off'));
+ $('#un').disabled=!g||!g.h.length;$('#re').disabled=!g||!g.r.length;
+ if(g){$('#un small').textContent=t('undo')+(unl()?'':' · '+ul());$('#hi small').textContent=t('hint')+(unl()?'':' · '+hl())}
+ $('#mub').textContent=set.mus?'🎵':'🔇';syncMusic();tick()}
+const tick=()=>{$('#tm').textContent=fm(g?g.t:0)};
+setInterval(()=>{if(view==='game'&&live()&&!sh&&!document.hidden){g.t++;tick();if(g.t%5===0)save()}},1000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&live()){g.paused=true;save();if(view==='game')render()}syncMusic()});
+/* ---------- daily calendar ---------- */
+function renderCal(){
+ const n=new Date(),nm=n.getFullYear()*12+n.getMonth();
+ if(!cm)cm=new Date(n.getFullYear(),n.getMonth(),1);
+ const y=cm.getFullYear(),m=cm.getMonth(),dim=new Date(y,m+1,0).getDate(),td=today(),mi=y*12+m;
+ let done=0,cells='';
+ for(let i=0;i<cm.getDay();i++)cells+='<i></i>';
+ for(let d=1;d<=dim;d++){
+  const k=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'),r=st.daily[k],ok=k>=START&&k<=td;if(r)done++;
+  cells+=`<button class="dy${r?' ok':''}${k===td?' td':''}" ${ok?`data-dy="${k}"`:'disabled'}><b>${d}</b><small>${r?'★'.repeat(r.s):ok?LC[dlv(k)]:''}</small></button>`}
+ const p=done/dim,full=done===dim,pa='M4 42L8 12L22 27L32 6L42 27L56 12L60 42Z';
+ $('#cl').innerHTML=`<div class="cn"><button class="ib" data-m="-1" ${mi<=2026*12+10?'disabled':''}>‹</button><h2>${cm.toLocaleString('en',{month:'long',year:'numeric'})}</h2><button class="ib" data-m="1" ${mi>=nm?'disabled':''}>›</button></div>
+ <div class="crown${full?' full':''}"><svg viewBox="0 0 64 48"><defs><clipPath id="cp"><rect x="0" y="${48-48*p}" width="64" height="48"/></clipPath></defs><path d="${pa}" fill="none" stroke="#ff8a1f" stroke-width="2.5" stroke-linejoin="round"/><path d="${pa}" fill="#ff8a1f" clip-path="url(#cp)"/></svg><p>${full?t('crown'):t('qDone',{a:done,b:dim})}</p></div>
+ <div class="cal">${['S','M','T','W','T','F','S'].map(x=>`<em>${x}</em>`).join('')}${cells}</div>
+ <p style="color:var(--mu);font-size:12px;text-align:center;margin:12px 0 0">${t('legend')}</p>`}
+
+/* ---------- sheets ---------- */
+function streaks(){
+ let c=0,d=new Date();if(!st.daily[ymd(d)])d.setDate(d.getDate()-1);while(st.daily[ymd(d)]){c++;d.setDate(d.getDate()-1)}
+ const ks=Object.keys(st.daily).sort();let mx=0,r=0;ks.forEach((k,i)=>{r=i&&(new Date(k)-new Date(ks[i-1]))/864e5===1?r+1:1;mx=Math.max(mx,r)});return[c,mx]}
+function crowns(){
+ let n=0;const e=new Date(),end=e.getFullYear()*12+e.getMonth();
+ for(let i=2026*12+10;i<=end;i++){const y=i/12|0,m=i%12,dim=new Date(y,m+1,0).getDate();let c=0;for(let d=1;d<=dim;d++)if(st.daily[y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0')])c++;if(c===dim)n++}
+ return n}
+function statsSheet(){
+ const rate=st.played?Math.round(st.won/st.played*100):0,[c,mx]=streaks();
+ sheet(`<h2>${t('stats')}</h2><div class="stats"><div class="st"><b>${st.played}</b><span>${t('played')}</span></div><div class="st"><b>${rate}%</b><span>${t('winRate')}</span></div><div class="st hl"><b>🔥 ${c}</b><span>${t('streak')}</span></div><div class="st"><b>${mx}</b><span>${t('bestStreak')}</span></div></div><h2 style="font-size:17px">${t('achv')}</h2><div class="bd">${AK.map(k=>`<span class="${st.ach[k]?'on':''}">${st.ach[k]?'🏆':'🔒'} ${t('a_'+k)}</span>`).join('')}</div><h2 style="font-size:17px">${t('bestTimes')}</h2>${LV.map(l=>`<div class="bt"><span>${t(l)}</span><b>${st.best[l]!=null?fm(st.best[l]):'—'}</b></div>`).join('')}<button class="big" style="margin-top:14px" data-a="close">${t('close')}</button>`)}
+function setSheet(){
+ const tg=(k,l)=>`<button class="row" data-t="${k}"><span>${l}</span><i class="sw ${set[k]?'on':''}"></i></button>`,
+ sg=(a,l,opts,cur)=>`<div class="row"><span>${l}</span><div class="seg">${opts.map(([v,n])=>`<button data-${a}="${v}" class="${cur==v?'on':''}">${n}</button>`).join('')}</div></div>`;
+ sheet(`<h2>${t('settings')}</h2>${sg('th',t('theme'),[['dark',t('dark')],['light',t('light')]],set.theme)}${sg('hr',t('hearts'),[[3,'3'],[5,'5'],[0,'∞']],set.hearts)}${sg('lg',t('lang'),[['en','EN'],['hi','हिं'],['es','ES']],set.lang)}${tg('hap',t('vib'))}${tg('snd',t('snd'))}${tg('mus',t('mus'))}${tg('big',t('big'))}${tg('cb',t('cb'))}${tg('lh',t('lh'))}<button class="row" data-a="pro"><span>⭐ ${t('ads')}<br><small style="color:var(--mu)">${t('proShort')}</small></span><i class="sw ${set.pro?'on':''}"></i></button><button class="big" style="margin-top:12px" data-a="priv">🔒 ${t('priv')}</button><button class="big" data-a="tip">☕ ${t('tip')}<span>${t('tipTxt')}</span></button><button class="big pri" data-a="close">${t('done')}</button>`)}
+function tutSheet(){
+ const i=tut;if(!i){set.seen=true;saveP()}
+ sheet(`<div style="text-align:center"><div style="font-size:54px">${['🧩','✎','❤️'][i]}</div><h2>${t('t'+(i+1))}</h2><p>${t('t'+(i+1)+'x')}</p><div class="dots">${[0,1,2].map(k=>`<i class="${k===i?'on':''}"></i>`).join('')}</div></div><div class="two">${i?`<button class="big" data-a="tb">${t('back')}</button>`:'<span></span>'}<button class="big pri" data-a="tn">${i<2?t('next'):t('go')}</button></div>`)}
+function theme(){
+ document.documentElement.dataset.theme=set.theme;document.documentElement.toggleAttribute('data-cb',!!set.cb);
+ document.body.classList.toggle('bn',!!set.big);document.body.classList.toggle('lh',!!set.lh);
+ const m=document.querySelector('meta[name=theme-color]');if(m)m.content=set.theme==='dark'?'#0a1030':'#eef1fb'}
+function ad(){document.querySelectorAll('.ad').forEach(e=>{e.style.display=set.pro?'none':'flex';e.textContent='Ad space · 320×50 banner (AdMob-ready)'})}
+function redraw(){applyLang();if(view==='home')renderHome();if(view==='cal')renderCal();render()}
+function offer(k){
+ sheet(`<h2>${k==='hint'?'💡':'↶'} ${t('out_'+k)}</h2><p>${t('offerTxt')}</p><button class="big pri" data-a="ad_${k}"><b>▶ ${t('watch_'+k)}</b><span>${t('optional')}</span></button><button class="big" data-a="pro">${t('seePro')}</button><button class="big" data-a="close">${t('noThanks')}</button><p style="font-size:12px;margin:0">${t('rwNote')}</p>`)}
+function rewarded(k){
+ /* AdMob hook: replace this demo with the real rewarded-ad call (e.g. Capacitor AdMob prepareRewardVideoAd + showRewardVideoAd) and call grant(k) only from its reward event. */
+ let n=5;
+ sheet(`<h2>📺 ${t('adTitle')}</h2><p>${t('adPlace')}</p><div class="stars" id="cd">${n}</div><button class="big" id="adx" disabled>${t('adWait')}</button>`);
+ const iv=setInterval(()=>{const c=$('#cd');if(!c){clearInterval(iv);return}n--;c.textContent=n>0?n:'✓';if(n<=0){clearInterval(iv);const b=$('#adx');b.disabled=false;b.dataset.a='ad_ok_'+k;b.textContent=t('claim')}},1000)}
+function grant(k){if(!g)return closeS();if(k==='hint')g.hl=hl()+1;else g.ul=ul()+1;save();closeS();render();toast(t('granted_'+k))}
+function proSheet(){
+ sheet(`<h2>⭐ ${t('proTitle')}</h2><div class="bt"><span>✓ ${t('p1')}</span></div><div class="bt"><span>✓ ${t('p2')}</span></div><div class="bt"><span>✓ ${t('p3')}</span></div><div class="bt"><span>✓ ${t('p4')}</span></div><p style="margin-top:12px">${t('proFree')}</p><button class="big pri" data-a="proToggle">${set.pro?t('proOn'):t('proOff')}</button><button class="big" data-a="set">${t('done')}</button>`)}
+const A={
+ home(){closeS();show('home')},cont(){show('game')},cal(){closeS();cm=null;show('cal')},stats:statsSheet,set:setSheet,close:closeS,
+ pz:pause,un:undo,re:redo,er:erase,hi:hint,au:auto,no(){notes=!notes;hap();render()},
+ howto(){tut=0;tutSheet()},tn(){if(tut<2){tut++;tutSheet()}else closeS()},tb(){tut--;tutSheet()},
+ priv(){sheet(`<h2>${t('priv')}</h2><p>${t('privTxt')}</p><button class="big pri" data-a="set">${t('done')}</button>`)},
+ quit(){sheet(`<h2>${t('qTitle')}</h2><p>${t('qTxt')}</p><button class="big pri" data-a="quit2">${t('quit')}</button><button class="big" data-a="close">${t('cancel')}</button>`)},
+ quit2(){save();try{window.close()}catch(e){}setTimeout(()=>sheet(`<h2>${t('bye')}</h2><p>${t('byeTxt')}</p><button class="big pri" data-a="close">${t('home')}</button>`),300)},
+ rs(){sheet(`<h2>${t('rsTitle')}</h2><p>${t('rsTxt')}</p><button class="big pri" data-a="doRs">${t('restart')}</button><button class="big" data-a="close">${t('keep')}</button>`)},
+ doRs:doRestart,
+ theme(){set.theme=set.theme==='dark'?'light':'dark';saveP();theme()},
+ tip(){toast(t('tipToast'))},mus(){set.mus=!set.mus;saveP();render();toast('🎵 '+t('mus')+': '+t(set.mus?'on':'off'))},pro:proSheet,proToggle(){set.pro=!set.pro;saveP();ad();if(g)render();proSheet()},ad_hint(){rewarded('hint')},ad_undo(){rewarded('undo')},ad_ok_hint(){grant('hint')},ad_ok_undo(){grant('undo')}};
+document.addEventListener('click',e=>{
+ if(e.target.id==='sheet'){closeS();return}
+ const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.lv)newGame(d.lv);
+ else if(d.dy)openDaily(d.dy);
+ else if(d.pad)place(+d.pad);
+ else if(d.a)A[d.a]&&A[d.a]();
+ else if(d.m){cm.setMonth(cm.getMonth()+ +d.m);renderCal()}
+ else if(d.t){set[d.t]=!set[d.t];saveP();ad();theme();syncMusic();setSheet()}
+ else if(d.th){set.theme=d.th;saveP();theme();setSheet()}
+ else if(d.hr!==undefined){set.hearts=+d.hr;saveP();setSheet();toast(t('newOnly'))}
+ else if(d.lg){set.lang=d.lg;saveP();redraw();setSheet()}});
+$('#grid').addEventListener('pointerdown',e=>{const c=e.target.closest('.c');if(!c||!g||g.paused)return;sel=+c.dataset.i;hap();render()});
+function confetti(){
+ const cv=$('#cf'),x=cv.getContext('2d');cv.width=innerWidth;cv.height=innerHeight;cv.style.display='block';
+ const cols=['#ff8a1f','#2f4fd8','#7b3fe4','#ffb15c','#5b7bff','#ff5fa8'];
+ const ps=Array.from({length:150},()=>({x:Math.random()*cv.width,y:-20-Math.random()*cv.height*.5,vx:(Math.random()-.5)*4,vy:2+Math.random()*4,s:6+Math.random()*7,r:Math.random()*6,vr:(Math.random()-.5)*.3,c:cols[Math.random()*6|0]}));
+ let f=0;(function a(){x.clearRect(0,0,cv.width,cv.height);ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.05;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);x.restore()});if(++f<230)requestAnimationFrame(a);else cv.style.display='none'})()}
+
+/* ---------- boot ---------- */
+theme();applyLang();ad();render();show('home');
+setTimeout(()=>{$('#spl').classList.add('out');if(!set.seen){tut=0;tutSheet()}},1300);
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+</script></body></html>

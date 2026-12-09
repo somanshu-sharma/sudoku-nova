@@ -1,1 +1,35 @@
-{"name":"Sudoku Nova","short_name":"Sudoku","description":"Offline Sudoku with daily quests, three lives and star ratings.","start_url":"./index.html","scope":"./","display":"standalone","orientation":"portrait","background_color":"#0a1030","theme_color":"#0a1030","categories":["games","puzzle"],"icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}
+{
+  "id": "/sudoku-nova/",
+  "name": "Sudoku Nova",
+  "short_name": "Sudoku",
+  "description": "Offline Sudoku with daily quests, three lives and star ratings.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#0a1030",
+  "theme_color": "#0a1030",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["games", "puzzle"],
+  "launch_handler": { "client_mode": "focus-existing" },
+  "prefer_related_applications": false,
+  "related_applications": [{ "platform": "play", "id": "com.sudokunova.game" }],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Daily quest", "short_name": "Daily", "description": "Open the daily quest calendar", "url": "./index.html#daily", "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Continue game", "short_name": "Continue", "description": "Resume your current puzzle", "url": "./index.html#continue", "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Statistics", "short_name": "Stats", "description": "See your stats and achievements", "url": "./index.html#stats", "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ],
+  "screenshots": [
+    { "src": "screenshots/01-home.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Four difficulty levels and the daily side quest" },
+    { "src": "screenshots/02-gameplay.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Notes, highlights and a thumb-friendly number pad" },
+    { "src": "screenshots/03-hint-explained.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Hints that explain why a number fits" },
+    { "src": "screenshots/06-puzzle-solved.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Earn up to three stars" },
+    { "src": "screenshots/07-daily-quests.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Daily quests and the monthly crown" }
+  ]
+}

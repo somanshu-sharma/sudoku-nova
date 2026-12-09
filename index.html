@@ -34,7 +34,7 @@
 const $=s=>document.querySelector(s);
 const L={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const LG=['en','hi','es'],dl=(navigator.language||'en').slice(0,2);
-let set=Object.assign({theme:matchMedia('(prefers-color-scheme: light)').matches?'light':'dark',hap:true,snd:true,mus:true,pro:false,hearts:3,big:false,cb:false,lh:false,seen:false,lang:LG.includes(dl)?dl:'en'},L.get('sdk2_set',{}));
+let set=Object.assign({theme:matchMedia('(prefers-color-scheme: light)').matches?'light':'dark',hap:true,snd:true,mus:true,rem:true,remH:19,pro:false,hearts:3,big:false,cb:false,lh:false,seen:false,lang:LG.includes(dl)?dl:'en'},L.get('sdk2_set',{}));
 let st=Object.assign({played:0,won:0,lost:0,best:{},daily:{},ach:{}},L.get('sdk2_stats',{}));
 let g=L.get('sdk2_game',null),sel=-1,notes=false,fx=null,gl=null,cf=null,sh=false,view='home',cm=null,tut=0;
 const LV=['easy','medium','hard','expert'],CL={easy:40,medium:33,hard:28,expert:24},LC={easy:'E',medium:'M',hard:'H',expert:'X'},START='2026-11-01',AK=['first','s7','xp','crown','all','fl'];
@@ -65,7 +65,7 @@ legend:"E easy · M medium · H hard · X expert. Tap a day to play it; ★ = ra
 t1:"The goal",t1x:"Fill the grid so every row, column and 3×3 box contains the numbers 1 to 9 exactly once.",
 t2:"Notes",t2x:"Turn on Notes (✎) to jot small candidate numbers. On Easy and Medium the app warns you if a number can’t go there.",
 t3:"Hearts & stars",t3x:"A wrong number costs a heart. Keep your hearts to earn stars. Hints always explain why.",next:"Next",back:"Back",go:"Let’s play!",
-ach:"Achievement unlocked",a_first:"First win",a_s7:"7-day streak",a_xp:"Flawless Expert",a_crown:"Crown earned",a_all:"Won every level",a_fl:"Flawless win",mus:"Background music",
+ach:"Achievement unlocked",a_first:"First win",a_s7:"7-day streak",a_xp:"Flawless Expert",a_crown:"Crown earned",a_all:"Won every level",a_fl:"Flawless win",mus:"Background music",rem:"Daily reminder",remT:"Reminder time",remTest:"Send a test reminder",remSent:"Test reminder in 5 seconds — close the app to see it",n_streak:"🔥 Your {n}-day streak ends tonight! One quick puzzle keeps it alive.",n_daily:"📅 Today’s daily quest is {l}. Ready to climb?",n_back:"🧩 Your puzzle is waiting — come back and play with me!",n_crown:"👑 Only {n} more quests to fill this month’s crown!",n_new:"☕ Take a 5-minute brain break with a fresh Sudoku?",
 out_hint:"No hints left",out_undo:"No undos left",offerTxt:"You can keep playing without them. If you like, watch a short optional video to earn one more for this puzzle.",
 watch_hint:"Watch ad for +1 Hint",watch_undo:"Watch ad for +1 Undo",optional:"Optional · short video",noThanks:"No thanks",seePro:"⭐ Or go Pro: unlimited hints and undos",
 rwNote:"Rewards work only inside this app. They can’t be exchanged for cash, gift cards or items, and ads never play automatically.",
@@ -74,7 +74,7 @@ granted_hint:"💡 +1 hint added",granted_undo:"↶ +1 undo added",proShort:"Ban
 proTitle:"Remove ads (Pro)",p1:"Removes all banner ads",p2:"Unlimited hints and undos — no videos needed",p3:"One-time purchase, no subscription",p4:"Puzzles, hearts and stars stay exactly the same for everyone",
 proFree:"Free version: a small banner ad is shown, each puzzle includes 3 hints and 5 undos, and you can optionally watch a short video for more. Watching is always your choice.",
 proOn:"Deactivate Pro (demo)",proOff:"Activate Pro (demo)"},
-hi:{mus:"बैकग्राउंड संगीत",tag:"तीन जीवन। कोई शॉर्टकट नहीं।",cont:"जारी रखें",daily:"डेली साइड क्वेस्ट",todayIs:"आज: ",solvedToday:"✓ आज हल किया",stats:"आँकड़े",settings:"सेटिंग्स",quit:"बाहर निकलें",howto:"कैसे खेलें",
+hi:{mus:"बैकग्राउंड संगीत",rem:"रोज़ाना रिमाइंडर",n_streak:"🔥 आपकी {n} दिन की स्ट्रीक आज रात खत्म हो जाएगी! एक छोटी पहेली से इसे बचाएँ।",n_daily:"📅 आज का डेली क्वेस्ट: {l}। तैयार हैं?",n_back:"🧩 आपकी पहेली इंतज़ार कर रही है — आइए, मेरे साथ खेलिए!",n_crown:"👑 इस महीने का ताज भरने में बस {n} क्वेस्ट बाकी!",n_new:"☕ 5 मिनट का ब्रेक लें — एक नई सुडोकू खेलें?",tag:"तीन जीवन। कोई शॉर्टकट नहीं।",cont:"जारी रखें",daily:"डेली साइड क्वेस्ट",todayIs:"आज: ",solvedToday:"✓ आज हल किया",stats:"आँकड़े",settings:"सेटिंग्स",quit:"बाहर निकलें",howto:"कैसे खेलें",
 easy:"आसान",medium:"मध्यम",hard:"कठिन",expert:"विशेषज्ञ",d_easy:"शुरुआत के लिए बढ़िया",d_medium:"हल्की चुनौती",d_hard:"असली रणनीति चाहिए",d_expert:"अनुभवी खिलाड़ियों के लिए",clues:"{n} संकेत",best:"सर्वश्रेष्ठ",
 undo:"पूर्ववत",redo:"फिर करें",erase:"मिटाएँ",notes:"नोट्स",auto:"ऑटो",hint:"संकेत",on:"चालू",off:"बंद",paused:"रुका हुआ",resume:"▶ जारी रखें",dailyQ:"डेली क्वेस्ट",
 row:"पंक्ति",column:"स्तंभ",box:"बॉक्स",dup:"{d} पहले से इस {w} में है",no:"{d} यहाँ सही नहीं है",
@@ -88,7 +88,7 @@ legend:"E आसान · M मध्यम · H कठिन · X विशे�
 t1:"लक्ष्य",t1x:"ग्रिड ऐसे भरें कि हर पंक्ति, स्तंभ और 3×3 बॉक्स में 1 से 9 तक की संख्याएँ एक-एक बार आएँ।",
 t2:"नोट्स",t2x:"छोटी संभावित संख्याएँ लिखने के लिए नोट्स (✎) चालू करें। आसान और मध्यम में गलत संख्या पर चेतावनी मिलती है।",
 t3:"दिल और सितारे",t3x:"गलत संख्या पर एक दिल जाता है। जितने दिल बचेंगे, उतने सितारे मिलेंगे। संकेत हमेशा कारण बताता है।",next:"आगे",back:"पीछे",go:"चलिए खेलें!"},
-es:{mus:"Música de fondo",tag:"Tres vidas. Sin atajos.",cont:"Continuar",daily:"Misión diaria",todayIs:"Hoy: ",solvedToday:"✓ Resuelto hoy",stats:"Estadísticas",settings:"Ajustes",quit:"Salir",howto:"Cómo jugar",
+es:{mus:"Música de fondo",rem:"Recordatorio diario",n_streak:"🔥 ¡Tu racha de {n} días termina esta noche! Un sudoku rápido la salva.",n_daily:"📅 La misión diaria de hoy es {l}. ¿Listo?",n_back:"🧩 Tu sudoku te espera: ¡vuelve a jugar conmigo!",n_crown:"👑 ¡Solo {n} misiones más para llenar la corona del mes!",n_new:"☕ ¿Un descanso de 5 minutos con un sudoku nuevo?",tag:"Tres vidas. Sin atajos.",cont:"Continuar",daily:"Misión diaria",todayIs:"Hoy: ",solvedToday:"✓ Resuelto hoy",stats:"Estadísticas",settings:"Ajustes",quit:"Salir",howto:"Cómo jugar",
 easy:"Fácil",medium:"Medio",hard:"Difícil",expert:"Experto",d_easy:"Perfecto para empezar",d_medium:"Un reto suave",d_hard:"Requiere estrategia",d_expert:"Para veteranos",clues:"{n} pistas",best:"mejor",
 undo:"Deshacer",redo:"Rehacer",erase:"Borrar",notes:"Notas",auto:"Auto",hint:"Pista",on:"sí",off:"no",paused:"En pausa",resume:"▶ Reanudar",dailyQ:"Misiones diarias",
 row:"fila",column:"columna",box:"cuadro",dup:"El {d} ya está en esta {w}",no:"El {d} no va aquí",
@@ -241,7 +241,7 @@ function win(){
  g.done=true;save();syncMusic();const s=stars();let nb=false;
  if(!g.ns){st.won++;if(st.best[g.lv]==null||g.t<st.best[g.lv]){st.best[g.lv]=g.t;nb=true}
   if(g.date)st.daily[g.date]={t:g.t,s};saveS();unlock()}
- confetti();snd.win();
+ confetti();snd.win();remind(!set.remAsked);
  sheet(`<h2 style="text-align:center">${t('solved')} 🎉</h2>${s?`<div class="stars">${[1,2,3].map(i=>`<b>${i<=s?'★':'☆'}</b>`).join('')}</div>`:`<p style="text-align:center">${t('pracDone')}</p>`}<div class="stats"><div class="st hl"><b>${fm(g.t)}</b><span>${nb?t('newBest'):t('time')}</span></div><div class="st"><b>${s?t('stars',{n:s}):'♾️'}</b><span>${mxl()?'❤️'.repeat(g.life):t('prac')}</span></div></div>${g.date&&!g.ns?`<button class="big pri" data-a="cal">${t('backCal')}</button>`:`<button class="big pri" data-lv="${g.lv}">${t('another',{l:t(g.lv)})}</button>`}<button class="big" data-a="home">${t('home')}</button>`)}
 function lose(){
  g.over=true;st.lost++;saveS();save();render();
@@ -306,7 +306,7 @@ function statsSheet(){
 function setSheet(){
  const tg=(k,l)=>`<button class="row" data-t="${k}"><span>${l}</span><i class="sw ${set[k]?'on':''}"></i></button>`,
  sg=(a,l,opts,cur)=>`<div class="row"><span>${l}</span><div class="seg">${opts.map(([v,n])=>`<button data-${a}="${v}" class="${cur==v?'on':''}">${n}</button>`).join('')}</div></div>`;
- sheet(`<h2>${t('settings')}</h2>${sg('th',t('theme'),[['dark',t('dark')],['light',t('light')]],set.theme)}${sg('hr',t('hearts'),[[3,'3'],[5,'5'],[0,'∞']],set.hearts)}${sg('lg',t('lang'),[['en','EN'],['hi','हिं'],['es','ES']],set.lang)}${tg('hap',t('vib'))}${tg('snd',t('snd'))}${tg('mus',t('mus'))}${tg('big',t('big'))}${tg('cb',t('cb'))}${tg('lh',t('lh'))}<button class="row" data-a="pro"><span>⭐ ${t('ads')}<br><small style="color:var(--mu)">${t('proShort')}</small></span><i class="sw ${set.pro?'on':''}"></i></button><button class="big" style="margin-top:12px" data-a="priv">🔒 ${t('priv')}</button><button class="big" data-a="tip">☕ ${t('tip')}<span>${t('tipTxt')}</span></button><button class="big pri" data-a="close">${t('done')}</button>`)}
+ sheet(`<h2>${t('settings')}</h2>${sg('th',t('theme'),[['dark',t('dark')],['light',t('light')]],set.theme)}${sg('hr',t('hearts'),[[3,'3'],[5,'5'],[0,'∞']],set.hearts)}${sg('lg',t('lang'),[['en','EN'],['hi','हिं'],['es','ES']],set.lang)}${tg('hap',t('vib'))}${tg('snd',t('snd'))}${tg('mus',t('mus'))}${LN()?tg('rem',t('rem'))+sg('rh',t('remT'),[[8,'8 AM'],[13,'1 PM'],[19,'7 PM'],[21,'9 PM']],set.remH)+'<button class="row" data-a="remtest"><span>🔔 '+t('remTest')+'</span></button>':''}${tg('big',t('big'))}${tg('cb',t('cb'))}${tg('lh',t('lh'))}<button class="row" data-a="pro"><span>⭐ ${t('ads')}<br><small style="color:var(--mu)">${t('proShort')}</small></span><i class="sw ${set.pro?'on':''}"></i></button><button class="big" style="margin-top:12px" data-a="priv">🔒 ${t('priv')}</button><button class="big" data-a="tip">☕ ${t('tip')}<span>${t('tipTxt')}</span></button><button class="big pri" data-a="close">${t('done')}</button>`)}
 function tutSheet(){
  const i=tut;if(!i){set.seen=true;saveP()}
  sheet(`<div style="text-align:center"><div style="font-size:54px">${['🧩','✎','❤️'][i]}</div><h2>${t('t'+(i+1))}</h2><p>${t('t'+(i+1)+'x')}</p><div class="dots">${[0,1,2].map(k=>`<i class="${k===i?'on':''}"></i>`).join('')}</div></div><div class="two">${i?`<button class="big" data-a="tb">${t('back')}</button>`:'<span></span>'}<button class="big pri" data-a="tn">${i<2?t('next'):t('go')}</button></div>`)}
@@ -316,6 +316,27 @@ function theme(){
  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=set.theme==='dark'?'#0a1030':'#eef1fb'}
 function ad(){document.querySelectorAll('.ad').forEach(e=>{e.style.display=set.pro?'none':'flex';e.textContent='Ad space · 320×50 banner (AdMob-ready)'})}
 function redraw(){applyLang();if(view==='home')renderHome();if(view==='cal')renderCal();render()}
+/* ---------- local reminders (work in the native Android app via Capacitor LocalNotifications) ---------- */
+const LN=()=>{const c=window.Capacitor;return c&&c.isNativePlatform&&c.isNativePlatform()&&c.Plugins&&c.Plugins.LocalNotifications};
+function remText(day,i){
+ const ds=ymd(day),[cur]=streaks(),done=!!st.daily[ds],lv=t(dlv(ds));
+ if(i===0&&!done&&cur>0)return t('n_streak',{n:cur});
+ if(!done&&i%2===0)return t('n_daily',{l:lv});
+ if(i%3===1){const y=day.getFullYear(),m=day.getMonth(),dim=new Date(y,m+1,0).getDate();let c=0;for(let d=1;d<=dim;d++)if(st.daily[y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0')])c++;if(dim-c>0&&dim-c<=10)return t('n_crown',{n:dim-c})}
+ return t(i%2?'n_back':'n_new')}
+async function remind(ask){
+ const ln=LN();if(!ln)return;
+ try{
+  const p=await ln.getPending();if(p.notifications&&p.notifications.length)await ln.cancel(p);
+  if(!set.rem)return;
+  let pm=await ln.checkPermissions();
+  if(pm.display!=='granted'){if(!ask)return;set.remAsked=true;saveP();pm=await ln.requestPermissions();if(pm.display!=='granted')return}
+  const list=[],now=new Date();
+  for(let i=0;i<7;i++){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i,set.remH,0,0);if(d<=now||(i===0&&st.daily[ymd(now)]))continue;list.push({id:i+1,title:'Sudoku Nova',body:remText(d,i),schedule:{at:d,allowWhileIdle:true}})}
+  if(list.length)await ln.schedule({notifications:list})
+ }catch(e){}}
+function testRem(){const ln=LN();if(!ln)return;ln.schedule({notifications:[{id:99,title:'Sudoku Nova',body:t('n_back'),schedule:{at:new Date(Date.now()+5000)}}]}).then(()=>toast(t('remSent'))).catch(()=>{})}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)remind()});
 function offer(k){
  sheet(`<h2>${k==='hint'?'💡':'↶'} ${t('out_'+k)}</h2><p>${t('offerTxt')}</p><button class="big pri" data-a="ad_${k}"><b>▶ ${t('watch_'+k)}</b><span>${t('optional')}</span></button><button class="big" data-a="pro">${t('seePro')}</button><button class="big" data-a="close">${t('noThanks')}</button><p style="font-size:12px;margin:0">${t('rwNote')}</p>`)}
 function rewarded(k){
@@ -336,7 +357,7 @@ const A={
  rs(){sheet(`<h2>${t('rsTitle')}</h2><p>${t('rsTxt')}</p><button class="big pri" data-a="doRs">${t('restart')}</button><button class="big" data-a="close">${t('keep')}</button>`)},
  doRs:doRestart,
  theme(){set.theme=set.theme==='dark'?'light':'dark';saveP();theme()},
- tip(){toast(t('tipToast'))},mus(){set.mus=!set.mus;saveP();render();toast('🎵 '+t('mus')+': '+t(set.mus?'on':'off'))},pro:proSheet,proToggle(){set.pro=!set.pro;saveP();ad();if(g)render();proSheet()},ad_hint(){rewarded('hint')},ad_undo(){rewarded('undo')},ad_ok_hint(){grant('hint')},ad_ok_undo(){grant('undo')}};
+ tip(){toast(t('tipToast'))},remtest(){testRem()},mus(){set.mus=!set.mus;saveP();render();toast('🎵 '+t('mus')+': '+t(set.mus?'on':'off'))},pro:proSheet,proToggle(){set.pro=!set.pro;saveP();ad();if(g)render();proSheet()},ad_hint(){rewarded('hint')},ad_undo(){rewarded('undo')},ad_ok_hint(){grant('hint')},ad_ok_undo(){grant('undo')}};
 document.addEventListener('click',e=>{
  if(e.target.id==='sheet'){closeS();return}
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -345,9 +366,10 @@ document.addEventListener('click',e=>{
  else if(d.pad)place(+d.pad);
  else if(d.a)A[d.a]&&A[d.a]();
  else if(d.m){cm.setMonth(cm.getMonth()+ +d.m);renderCal()}
- else if(d.t){set[d.t]=!set[d.t];saveP();ad();theme();syncMusic();setSheet()}
+ else if(d.t){set[d.t]=!set[d.t];saveP();ad();theme();syncMusic();if(d.t==='rem')remind(true);setSheet()}
  else if(d.th){set.theme=d.th;saveP();theme();setSheet()}
  else if(d.hr!==undefined){set.hearts=+d.hr;saveP();setSheet();toast(t('newOnly'))}
+ else if(d.rh){set.remH=+d.rh;saveP();remind(true);setSheet()}
  else if(d.lg){set.lang=d.lg;saveP();redraw();setSheet()}});
 $('#grid').addEventListener('pointerdown',e=>{const c=e.target.closest('.c');if(!c||!g||g.paused)return;sel=+c.dataset.i;hap();render()});
 function confetti(){
@@ -357,8 +379,10 @@ function confetti(){
  let f=0;(function a(){x.clearRect(0,0,cv.width,cv.height);ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.05;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);x.restore()});if(++f<230)requestAnimationFrame(a);else cv.style.display='none'})()}
 
 /* ---------- boot ---------- */
-theme();applyLang();ad();render();show('home');
-setTimeout(()=>{$('#spl').classList.add('out');if(!set.seen){tut=0;tutSheet()}},1300);
+theme();applyLang();ad();render();show('home');setTimeout(remind,3000);
+function route(){const k=location.hash.slice(1);if(k==='daily')A.cal();else if(k==='stats')statsSheet();else if(k==='continue'&&g&&!g.done&&!g.over)show('game')}
+addEventListener('hashchange',route);
+setTimeout(()=>{$('#spl').classList.add('out');if(!set.seen){tut=0;tutSheet()}else route()},1300);
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 </script></body></html>

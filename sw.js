@@ -1,4 +1,4 @@
-const C='sudoku-nova-v7',F=['./','index.html','style.css','manifest.json','privacy.html','icon-192.png','icon-512.png'];
+const C='sudoku-nova-v8',F=['./','index.html','style.css','manifest.json','privacy.html','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F)))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

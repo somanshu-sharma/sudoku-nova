@@ -70,7 +70,7 @@ out_hint:"No hints left",out_undo:"No undos left",offerTxt:"You can keep playing
 watch_hint:"Watch ad for +1 Hint",watch_undo:"Watch ad for +1 Undo",optional:"Optional · short video",noThanks:"No thanks",seePro:"⭐ Or go Pro: unlimited hints and undos",
 rwNote:"Rewards work only inside this app. They can’t be exchanged for cash, gift cards or items, and ads never play automatically.",
 adTitle:"Rewarded video",adPlace:"Demo placeholder — a real rewarded video from your ad provider plays here. Close this window to cancel; no reward is given.",adWait:"Watch to the end to earn your reward",claim:"Claim +1 reward",
-granted_hint:"💡 +1 hint added",granted_undo:"↶ +1 undo added",adNA:"Ad isn’t available right now. Please try again later.",adPriv:"Ad privacy settings",proShort:"Banner ads off + unlimited hints & undos",
+granted_hint:"💡 +1 hint added",granted_undo:"↶ +1 undo added",adNA:"Ad isn’t available right now. Please try again later.",adPriv:"Ad privacy settings",rate:"Rate this app",ok:"OK",noMore:"You’ve used all of these for this puzzle. You get a fresh set with every new puzzle.",backExit:"Press back again to exit",pstreak:"{n}-day play streak",playStreak:"Play streak",proShort:"Banner ads off + unlimited hints & undos",
 proTitle:"Remove ads (Pro)",p1:"Removes all banner ads",p2:"Unlimited hints and undos — no videos needed",p3:"One-time purchase, no subscription",p4:"Puzzles, hearts and stars stay exactly the same for everyone",
 proFree:"Free version: a small banner ad is shown, each puzzle includes 3 hints and 5 undos, and you can optionally watch a short video for more. Watching is always your choice.",
 proOn:"Deactivate Pro (demo)",proOff:"Activate Pro (demo)"},
@@ -134,7 +134,7 @@ const dlv=d=>LV[hash('lv'+d)%4];
 /* ---------- helpers ---------- */
 const mxl=()=>g.max===undefined?3:g.max;
 const stars=()=>mxl()?Math.max(1,Math.ceil(3*g.life/mxl())):0;
-const unl=()=>set.pro||(g&&mxl()===0)||!AM()||!adsReady,hl=()=>g.hl===undefined?3:g.hl,ul=()=>g.ul===undefined?5:g.ul;
+const unl=()=>set.pro,hl=()=>g.hl===undefined?3:g.hl,ul=()=>g.ul===undefined?5:g.ul;
 const live=()=>g&&!g.done&&!g.over&&!g.paused;
 const unit=(j,i)=>(j/9|0)===(i/9|0)?t('row'):j%9===i%9?t('column'):t('box');
 const rg=n=>[...Array(9)].map((_,k)=>n(k));
@@ -163,12 +163,22 @@ function musicStop(){
 function syncMusic(){const want=!!(set.mus&&view==='game'&&g&&!g.paused&&!g.done&&!g.over&&!document.hidden);if(want&&!mus)musicStart();else if(!want&&mus)musicStop()}
 ['pointerdown','click','keydown','touchend'].forEach(ev=>document.addEventListener(ev,()=>{ctx();syncMusic()},{passive:true}));
 /* ---------- navigation ---------- */
-function show(v){view=v;document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));if(v==='home')renderHome();if(v==='cal')renderCal();if(v==='game')render();syncMusic()}
-function sheet(h){sh=true;$('#pn').innerHTML=h;$('#sheet').classList.add('show')}
-function closeS(){sh=false;$('#sheet').classList.remove('show')}
+let hcur=0,hskip=0,hbase=false,hbt=0;
+function hsync(){
+ const want=(view!=='home'?1:0)+(sh?1:0);
+ if(hcur<want){hbase=false;while(hcur<want)history.pushState({d:++hcur},'')}
+ else if(hcur>want){hskip++;const n=hcur-want;hcur=want;history.go(-n)}}
+addEventListener('popstate',e=>{
+ if(hskip>0){hskip--;return}
+ const d=e.state&&typeof e.state.d==='number'?e.state.d:-1;hcur=d;
+ if(d<0){hbase=true;toast(t('backExit'),1800);clearTimeout(hbt);hbt=setTimeout(()=>{if(hbase){hbase=false;history.pushState({d:0},'');hcur=0}},1900);return}
+ if(sh)closeS();else if(view!=='home')show('home')});
+function show(v){view=v;document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));if(v==='home')renderHome();if(v==='cal')renderCal();if(v==='game')render();syncMusic();hsync()}
+function sheet(h){sh=true;$('#pn').innerHTML=h;$('#sheet').classList.add('show');hsync()}
+function closeS(){sh=false;$('#sheet').classList.remove('show');hsync()}
 function renderHome(){
  const a=g&&!g.done&&!g.over,k=today();
- $('#hm').innerHTML=`<div class="lg">${'<i></i>'.repeat(9)}</div><h1>Sudoku Nova</h1><p class="tg">${t('tag')}</p>
+ $('#hm').innerHTML=`<div class="lg">${'<i></i>'.repeat(9)}</div><h1>Sudoku Nova</h1><p class="tg">${t('tag')}</p>${pstreak()?'<p class="tg" style="margin:-10px 0 14px;color:var(--or);font-weight:700">🔥 '+t('pstreak',{n:pstreak()})+'</p>':''}
  ${a?`<button class="big pri" data-a="cont"><b>▶ ${t('cont')}</b><span>${g.date?'📅 ':''}${t(g.lv)} · ${fm(g.t)}</span></button>`:''}
  <div class="lvs">${LV.map(l=>`<button class="big" data-lv="${l}"><b>${t(l)}</b><span>${t('d_'+l)}</span><span>${t('clues',{n:CL[l]})}${st.best[l]!=null?' · '+t('best')+' '+fm(st.best[l]):''}</span></button>`).join('')}</div>
  <button class="big dly" data-a="cal"><b>📅 ${t('daily')}</b><span>${st.daily[k]?t('solvedToday'):t('todayIs')+t(dlv(k))}</span></button>
@@ -240,7 +250,7 @@ function unlock(){
  [['first',st.won>=1],['s7',mx>=7],['xp',g.lv==='expert'&&f],['crown',crowns()>0],['all',LV.every(l=>st.best[l]!=null)],['fl',f]].forEach(([k,ok])=>{if(ok&&!st.ach[k]){st.ach[k]=1;setTimeout(()=>toast('🏆 '+t('a_'+k),3500),2200)}});saveS()}
 function win(){
  g.done=true;save();syncMusic();const s=stars();let nb=false;
- if(!g.ns){st.won++;if(st.best[g.lv]==null||g.t<st.best[g.lv]){st.best[g.lv]=g.t;nb=true}
+ if(!g.ns){st.won++;(st.days=st.days||{})[today()]=1;if(st.best[g.lv]==null||g.t<st.best[g.lv]){st.best[g.lv]=g.t;nb=true}
   if(g.date)st.daily[g.date]={t:g.t,s};saveS();unlock()}
  confetti();snd.win();remind(!set.remAsked);
  sheet(`<h2 style="text-align:center">${t('solved')} 🎉</h2>${s?`<div class="stars">${[1,2,3].map(i=>`<b>${i<=s?'★':'☆'}</b>`).join('')}</div>`:`<p style="text-align:center">${t('pracDone')}</p>`}<div class="stats"><div class="st hl"><b>${fm(g.t)}</b><span>${nb?t('newBest'):t('time')}</span></div><div class="st"><b>${s?t('stars',{n:s}):'♾️'}</b><span>${mxl()?'❤️'.repeat(g.life):t('prac')}</span></div></div>${g.date&&!g.ns?`<button class="big pri" data-a="cal">${t('backCal')}</button>`:`<button class="big pri" data-lv="${g.lv}">${t('another',{l:t(g.lv)})}</button>`}<button class="big" data-a="home">${t('home')}</button>`)}
@@ -294,6 +304,7 @@ function renderCal(){
  <p style="color:var(--mu);font-size:12px;text-align:center;margin:12px 0 0">${t('legend')}</p>`}
 
 /* ---------- sheets ---------- */
+function pstreak(){let c=0,d=new Date();const D=st.days||{};if(!D[ymd(d)])d.setDate(d.getDate()-1);while(D[ymd(d)]){c++;d.setDate(d.getDate()-1)}return c}
 function streaks(){
  let c=0,d=new Date();if(!st.daily[ymd(d)])d.setDate(d.getDate()-1);while(st.daily[ymd(d)]){c++;d.setDate(d.getDate()-1)}
  const ks=Object.keys(st.daily).sort();let mx=0,r=0;ks.forEach((k,i)=>{r=i&&(new Date(k)-new Date(ks[i-1]))/864e5===1?r+1:1;mx=Math.max(mx,r)});return[c,mx]}
@@ -303,11 +314,11 @@ function crowns(){
  return n}
 function statsSheet(){
  const rate=st.played?Math.round(st.won/st.played*100):0,[c,mx]=streaks();
- sheet(`<h2>${t('stats')}</h2><div class="stats"><div class="st"><b>${st.played}</b><span>${t('played')}</span></div><div class="st"><b>${rate}%</b><span>${t('winRate')}</span></div><div class="st hl"><b>🔥 ${c}</b><span>${t('streak')}</span></div><div class="st"><b>${mx}</b><span>${t('bestStreak')}</span></div></div><h2 style="font-size:17px">${t('achv')}</h2><div class="bd">${AK.map(k=>`<span class="${st.ach[k]?'on':''}">${st.ach[k]?'🏆':'🔒'} ${t('a_'+k)}</span>`).join('')}</div><h2 style="font-size:17px">${t('bestTimes')}</h2>${LV.map(l=>`<div class="bt"><span>${t(l)}</span><b>${st.best[l]!=null?fm(st.best[l]):'—'}</b></div>`).join('')}<button class="big" style="margin-top:14px" data-a="close">${t('close')}</button>`)}
+ sheet(`<h2>${t('stats')}</h2><div class="stats"><div class="st"><b>${st.played}</b><span>${t('played')}</span></div><div class="st"><b>${rate}%</b><span>${t('winRate')}</span></div><div class="st hl"><b>🔥 ${pstreak()}</b><span>${t('playStreak')}</span></div><div class="st hl"><b>🔥 ${c}</b><span>${t('streak')}</span></div><div class="st"><b>${mx}</b><span>${t('bestStreak')}</span></div></div><h2 style="font-size:17px">${t('achv')}</h2><div class="bd">${AK.map(k=>`<span class="${st.ach[k]?'on':''}">${st.ach[k]?'🏆':'🔒'} ${t('a_'+k)}</span>`).join('')}</div><h2 style="font-size:17px">${t('bestTimes')}</h2>${LV.map(l=>`<div class="bt"><span>${t(l)}</span><b>${st.best[l]!=null?fm(st.best[l]):'—'}</b></div>`).join('')}<button class="big" style="margin-top:14px" data-a="close">${t('close')}</button>`)}
 function setSheet(){
  const tg=(k,l)=>`<button class="row" data-t="${k}"><span>${l}</span><i class="sw ${set[k]?'on':''}"></i></button>`,
  sg=(a,l,opts,cur)=>`<div class="row"><span>${l}</span><div class="seg">${opts.map(([v,n])=>`<button data-${a}="${v}" class="${cur==v?'on':''}">${n}</button>`).join('')}</div></div>`;
- sheet(`<h2>${t('settings')}</h2>${sg('th',t('theme'),[['dark',t('dark')],['light',t('light')]],set.theme)}${sg('hr',t('hearts'),[[3,'3'],[5,'5'],[0,'∞']],set.hearts)}${sg('lg',t('lang'),[['en','EN'],['hi','हिं'],['es','ES']],set.lang)}${tg('hap',t('vib'))}${tg('snd',t('snd'))}${tg('mus',t('mus'))}${LN()?tg('rem',t('rem'))+sg('rh',t('remT'),[[8,'8 AM'],[13,'1 PM'],[19,'7 PM'],[21,'9 PM']],set.remH)+'<button class="row" data-a="remtest"><span>🔔 '+t('remTest')+'</span></button>':''}${tg('big',t('big'))}${tg('cb',t('cb'))}${tg('lh',t('lh'))}${FEATURES.pro?'<button class="row" data-a="pro"><span>⭐ '+t('ads')+'<br><small style="color:var(--mu)">'+t('proShort')+'</small></span><i class="sw '+(set.pro?'on':'')+'"></i></button>':''}<button class="big" style="margin-top:12px" data-a="priv">🔒 ${t('priv')}</button>${AM()&&adsReady?'<button class="big" data-a="adpriv">🛡️ '+t('adPriv')+'</button>':''}${FEATURES.tip?'<button class="big" data-a="tip">☕ '+t('tip')+'<span>'+t('tipTxt')+'</span></button>':''}<button class="big pri" data-a="close">${t('done')}</button>`)}
+ sheet(`<h2>${t('settings')}</h2>${sg('th',t('theme'),[['dark',t('dark')],['light',t('light')]],set.theme)}${sg('lg',t('lang'),[['en','EN'],['hi','हिं'],['es','ES']],set.lang)}${tg('hap',t('vib'))}${tg('snd',t('snd'))}${tg('mus',t('mus'))}${LN()?tg('rem',t('rem'))+sg('rh',t('remT'),[[8,'8 AM'],[13,'1 PM'],[19,'7 PM'],[21,'9 PM']],set.remH)+'<button class="row" data-a="remtest"><span>🔔 '+t('remTest')+'</span></button>':''}${tg('lh',t('lh'))}${FEATURES.pro?'<button class="row" data-a="pro"><span>⭐ '+t('ads')+'<br><small style="color:var(--mu)">'+t('proShort')+'</small></span><i class="sw '+(set.pro?'on':'')+'"></i></button>':''}<button class="big" style="margin-top:12px" data-a="priv">🔒 ${t('priv')}</button>${AM()&&adsReady?'<button class="big" data-a="adpriv">🛡️ '+t('adPriv')+'</button>':''}<button class="big" data-a="rate">⭐ ${t('rate')}</button>${TIP_URL?'<button class="big" data-a="tip">☕ '+t('tip')+'<span>'+t('tipTxt')+'</span></button>':''}<button class="big pri" data-a="close">${t('done')}</button>`)}
 function tutSheet(){
  const i=tut;if(!i){set.seen=true;saveP()}
  sheet(`<div style="text-align:center"><div style="font-size:54px">${['🧩','✎','❤️'][i]}</div><h2>${t('t'+(i+1))}</h2><p>${t('t'+(i+1)+'x')}</p><div class="dots">${[0,1,2].map(k=>`<i class="${k===i?'on':''}"></i>`).join('')}</div></div><div class="two">${i?`<button class="big" data-a="tb">${t('back')}</button>`:'<span></span>'}<button class="big pri" data-a="tn">${i<2?t('next'):t('go')}</button></div>`)}
@@ -339,12 +350,13 @@ async function remind(ask){
 function testRem(){const ln=LN();if(!ln)return;ln.schedule({notifications:[{id:99,title:'Sudoku Nova',body:t('n_back'),schedule:{at:new Date(Date.now()+5000)}}]}).then(()=>toast(t('remSent'))).catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)remind()});
 function offer(k){
- sheet(`<h2>${k==='hint'?'💡':'↶'} ${t('out_'+k)}</h2><p>${t('offerTxt')}</p><button class="big pri" data-a="ad_${k}"><b>▶ ${t('watch_'+k)}</b><span>${t('optional')}</span></button>${FEATURES.pro?'<button class="big" data-a="pro">'+t('seePro')+'</button>':''}<button class="big" data-a="close">${t('noThanks')}</button><p style="font-size:12px;margin:0">${t('rwNote')}</p>`)}
+ const ads=!!(AM()&&adsReady);
+ sheet(`<h2>${k==='hint'?'💡':'↶'} ${t('out_'+k)}</h2><p>${ads?t('offerTxt'):t('noMore')}</p>${ads?'<button class="big pri" data-a="ad_'+k+'"><b>▶ '+t('watch_'+k)+'</b><span>'+t('optional')+'</span></button>':''}${FEATURES.pro?'<button class="big" data-a="pro">'+t('seePro')+'</button>':''}<button class="big" data-a="close">${t(ads?'noThanks':'ok')}</button>${ads?'<p style="font-size:12px;margin:0">'+t('rwNote')+'</p>':''}`)}
 /* ---------- AdMob (native Android app only). The website/PWA version shows no ads and has unlimited hints & undos. ---------- */
 /* Put your real ad unit IDs below and set test:false before releasing. Google's official TEST ids are used while test:true. */
 const ADS={test:true,banner:'REPLACE_WITH_BANNER_AD_UNIT_ID',interstitial:'REPLACE_WITH_INTERSTITIAL_AD_UNIT_ID',rewarded:'REPLACE_WITH_REWARDED_AD_UNIT_ID'};
 const TESTIDS={banner:'ca-app-pub-3940256099942544/6300978111',interstitial:'ca-app-pub-3940256099942544/1033173712',rewarded:'ca-app-pub-3940256099942544/5224354917'};
-const FEATURES={pro:false,tip:false,interstitial:true};
+const FEATURES={pro:false,interstitial:true},TIP_URL='';  /* paste a tip/donation link into TIP_URL to show the Tip jar button */
 const ADID=k=>ADS.test?TESTIDS[k]:ADS[k],idOk=k=>/^ca-app-pub-\d+\/\d+$/.test(ADID(k));
 function AM(){const c=window.Capacitor;return c&&c.isNativePlatform&&c.isNativePlatform()&&c.Plugins&&c.Plugins.AdMob}
 let adsReady=false,rw=null,lastInter=0;
@@ -386,7 +398,7 @@ const A={
  rs(){sheet(`<h2>${t('rsTitle')}</h2><p>${t('rsTxt')}</p><button class="big pri" data-a="doRs">${t('restart')}</button><button class="big" data-a="close">${t('keep')}</button>`)},
  doRs:doRestart,
  theme(){set.theme=set.theme==='dark'?'light':'dark';saveP();theme()},
- tip(){toast(t('tipToast'))},remtest(){testRem()},mus(){set.mus=!set.mus;saveP();render();toast('🎵 '+t('mus')+': '+t(set.mus?'on':'off'))},pro:proSheet,proToggle(){set.pro=!set.pro;saveP();ad();if(g)render();proSheet()},ad_hint(){watchAd('hint')},ad_undo(){watchAd('undo')},adpriv(){const a=AM();if(a&&a.showPrivacyOptionsForm)a.showPrivacyOptionsForm().catch(()=>{})}};
+ tip(){if(TIP_URL)window.open(TIP_URL,'_blank')},rate(){window.open('https://play.google.com/store/apps/details?id=com.sudokunova.puzzle','_blank')},remtest(){testRem()},mus(){set.mus=!set.mus;saveP();render();toast('🎵 '+t('mus')+': '+t(set.mus?'on':'off'))},pro:proSheet,proToggle(){set.pro=!set.pro;saveP();ad();if(g)render();proSheet()},ad_hint(){watchAd('hint')},ad_undo(){watchAd('undo')},adpriv(){const a=AM();if(a&&a.showPrivacyOptionsForm)a.showPrivacyOptionsForm().catch(()=>{})}};
 document.addEventListener('click',e=>{
  if(e.target.id==='sheet'){closeS();return}
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -408,6 +420,7 @@ function confetti(){
  let f=0;(function a(){x.clearRect(0,0,cv.width,cv.height);ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.05;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);x.restore()});if(++f<230)requestAnimationFrame(a);else cv.style.display='none'})()}
 
 /* ---------- boot ---------- */
+history.replaceState({d:-1},'');history.pushState({d:0},'');set.hearts=3;set.big=false;set.cb=false;if(g&&g.max!==3){g.max=3;g.life=Math.min(g.life||3,3)}
 theme();applyLang();ad();render();show('home');setTimeout(remind,3000);setTimeout(adsInit,400);
 function route(){const k=location.hash.slice(1);if(k==='daily')A.cal();else if(k==='stats')statsSheet();else if(k==='continue'&&g&&!g.done&&!g.over)show('game')}
 addEventListener('hashchange',route);
